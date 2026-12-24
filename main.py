@@ -2,7 +2,11 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from typing import Optional
 
+from asset_routes import router as asset_router
+
 app = FastAPI()
+
+app.include_router(asset_router)
 
 
 # -------------------------
