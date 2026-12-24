@@ -1,6 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from database import DATABASE_PATH
+from api_errors import (
+    FinancialValidationErrorResponse,
+    APIResponseValidationError,
+)
 
 from asset_models import (
     PortfolioResponse,
@@ -20,7 +24,15 @@ from repositories import (
 )
 
 
-router = APIRouter(tags=["Asset Intelligence"])
+router = APIRouter(
+    tags=["Asset Intelligence"],
+    responses={
+        500: {
+            "model": APIResponseValidationError,
+            "description": "API response validation failed",
+        }
+    },
+)
 
 
 def get_database_path():
@@ -47,7 +59,11 @@ def read_portfolios(
         404: {
             "model": ErrorResponse,
             "description": "Portfolio not found",
-        }
+        },
+        500: {
+            "model": FinancialValidationErrorResponse,
+            "description": "Financial data validation failed",
+        },
     },
 )
 def read_portfolio_summary(

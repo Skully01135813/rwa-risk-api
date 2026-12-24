@@ -3,8 +3,15 @@ from pydantic import BaseModel
 from typing import Optional
 
 from asset_routes import router as asset_router
+from fastapi.exceptions import ResponseValidationError
+from api_errors import response_validation_exception_handler
 
 app = FastAPI()
+
+app.add_exception_handler(
+    ResponseValidationError,
+    response_validation_exception_handler,
+)
 
 app.include_router(asset_router)
 
