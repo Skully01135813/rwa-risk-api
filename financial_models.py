@@ -8,7 +8,11 @@ from pydantic import (
     Field,
     model_validator,
 )
-
+from financial_provenance import (
+    validate_property_provenance,
+    validate_property_assessment_issues,
+    validate_portfolio_assessment_issues,
+)
 from financial_calculations import (
     validate_currency,
     calculate_equity_cents,
@@ -274,6 +278,10 @@ class PropertyRiskResponse(FinancialResponseModel):
                 "Property human review flag is inconsistent"
             )
 
+        validate_property_provenance(self)
+
+        validate_property_assessment_issues(self)
+
         return self
 
 
@@ -373,6 +381,8 @@ class PortfolioRiskResponse(FinancialResponseModel):
                 raise ValueError(
                     "Rejected portfolio exposes inconsistent data"
                 )
+
+            validate_portfolio_assessment_issues(self)
 
             return self
 
@@ -667,5 +677,7 @@ class PortfolioRiskResponse(FinancialResponseModel):
             raise ValueError(
                 "Portfolio human review flag is inconsistent"
             )
+
+        validate_portfolio_assessment_issues(self)
 
         return self

@@ -4,6 +4,7 @@ import unittest
 
 from pathlib import Path
 from unittest.mock import patch
+from pydantic import ValidationError
 
 from seed_data import seed_database
 from seed_leverage_data import seed_leverage_data
@@ -221,14 +222,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["valuation_cents"] = 1_000_000_000
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Financial provenance mismatch: valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_altered_debt_rejected(self):
 
@@ -236,14 +235,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "debt"
         ]["debt_cents"] = 500_000_000
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Financial provenance mismatch: debt_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_altered_threshold_rejected(self):
 
@@ -251,14 +248,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "risk_threshold"
         ]["ltv_threshold_bps"] = 7000
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Financial provenance mismatch: ltv_threshold_bps",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_consistently_recalculated_values_rejected(self):
 
@@ -278,16 +273,14 @@ class TestFinancialProvenance(unittest.TestCase):
             self.property_result["provenance"]
         )
 
-        response = PropertyRiskResponse.model_validate(
-            altered_result
-        )
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Financial provenance mismatch: valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            PropertyRiskResponse.model_validate(
+                altered_result
+            )
 
     # Property ownership.
 
@@ -297,14 +290,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["property_id"] = "different-property"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_wrong_debt_property_rejected(self):
 
@@ -312,14 +303,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "debt"
         ]["property_id"] = "different-property"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "debt_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_wrong_threshold_property_rejected(self):
 
@@ -327,14 +316,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "risk_threshold"
         ]["property_id"] = "different-property"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "ltv_threshold_bps",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     # Temporal validation.
 
@@ -344,14 +331,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["valuation_date"] = "2099-01-01"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_future_debt_rejected(self):
 
@@ -359,14 +344,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "debt"
         ]["balance_date"] = "2099-01-01"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "debt_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_future_threshold_rejected(self):
 
@@ -374,14 +357,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "risk_threshold"
         ]["effective_date"] = "2099-01-01"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "ltv_threshold_bps",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_invalid_valuation_date_rejected(self):
 
@@ -389,14 +370,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["valuation_date"] = "2026-02-30"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_noncanonical_date_rejected(self):
 
@@ -404,14 +383,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["valuation_date"] = "20261225"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_same_day_records_accepted(self):
 
@@ -457,14 +434,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["source"] = ""
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_whitespace_debt_source_rejected(self):
 
@@ -472,14 +447,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "debt"
         ]["source"] = "   "
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "debt_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_blank_threshold_source_rejected(self):
 
@@ -487,14 +460,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "risk_threshold"
         ]["source"] = ""
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "ltv_threshold_bps",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_valuation_currency_mismatch_rejected(self):
 
@@ -502,14 +473,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["currency"] = "USD"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_debt_currency_mismatch_rejected(self):
 
@@ -517,14 +486,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "debt"
         ]["currency"] = "USD"
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "debt_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_invalid_currency_context_rejected(self):
 
@@ -545,14 +512,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ]["valuation_cents"] = -1
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_negative_provenance_debt_rejected(self):
 
@@ -560,14 +525,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "debt"
         ]["debt_cents"] = -1
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "debt_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_invalid_provenance_threshold_rejected(self):
 
@@ -575,14 +538,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "risk_threshold"
         ]["ltv_threshold_bps"] = 10001
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "ltv_threshold_bps",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     # Missing financial information.
 
@@ -592,14 +553,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "valuation"
         ] = None
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "valuation_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_missing_debt_provenance_detected(self):
 
@@ -607,14 +566,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "debt"
         ] = None
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "debt_cents",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_missing_threshold_provenance_detected(self):
 
@@ -622,14 +579,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "risk_threshold"
         ] = None
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "ltv_threshold_bps",
         ):
 
-            validate_property_provenance(response)
+            self.property_response()
 
     def test_correctly_reported_missing_debt_accepted(self):
 
@@ -696,16 +651,14 @@ class TestFinancialProvenance(unittest.TestCase):
 
         data["missing_data"] = []
 
-        response = PropertyRiskResponse.model_validate(
-            data
-        )
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Financial provenance mismatch: missing_data",
         ):
 
-            validate_property_provenance(response)
+            PropertyRiskResponse.model_validate(
+                data
+            )
 
     def test_duplicate_missing_data_rejected(self):
 
@@ -719,16 +672,14 @@ class TestFinancialProvenance(unittest.TestCase):
             "DEBT_BALANCE"
         )
 
-        response = PropertyRiskResponse.model_validate(
-            data
-        )
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Financial provenance mismatch: missing_data",
         ):
 
-            validate_property_provenance(response)
+            PropertyRiskResponse.model_validate(
+                data
+            )
 
     # Invalid source records correctly reported.
 
@@ -808,16 +759,14 @@ class TestFinancialProvenance(unittest.TestCase):
             "INVALID_VALUATION_RECORD"
         ]
 
-        response = PropertyRiskResponse.model_validate(
-            data
-        )
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Financial provenance mismatch: validation_errors",
         ):
 
-            validate_property_provenance(response)
+            PropertyRiskResponse.model_validate(
+                data
+            )
 
     # Property assessment issue protection.
 
@@ -825,14 +774,12 @@ class TestFinancialProvenance(unittest.TestCase):
 
         self.property_result["assessment_issues"] = []
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Property assessment issues are inconsistent",
         ):
 
-            validate_property_assessment_issues(response)
+            self.property_response()
 
     def test_fabricated_property_issue_rejected(self):
 
@@ -840,14 +787,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "NEGATIVE_EQUITY"
         )
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Property assessment issues are inconsistent",
         ):
 
-            validate_property_assessment_issues(response)
+            self.property_response()
 
     def test_duplicate_property_issue_rejected(self):
 
@@ -855,14 +800,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "LTV_THRESHOLD_EXCEEDED"
         )
 
-        response = self.property_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Property assessment issues are inconsistent",
         ):
 
-            validate_property_assessment_issues(response)
+            self.property_response()
 
     def test_negative_equity_issue_accepted(self):
 
@@ -933,14 +876,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "assessment_issues"
         ] = []
 
-        response = self.portfolio_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Portfolio assessment issues are inconsistent",
         ):
 
-            validate_portfolio_assessment_issues(response)
+            self.portfolio_response()
 
     def test_fabricated_portfolio_issue_rejected(self):
 
@@ -950,14 +891,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "NEGATIVE_PORTFOLIO_EQUITY"
         )
 
-        response = self.portfolio_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Portfolio assessment issues are inconsistent",
         ):
 
-            validate_portfolio_assessment_issues(response)
+            self.portfolio_response()
 
     def test_duplicate_portfolio_issue_rejected(self):
 
@@ -967,14 +906,12 @@ class TestFinancialProvenance(unittest.TestCase):
             "PROPERTY_LTV_THRESHOLD_EXCEEDED"
         )
 
-        response = self.portfolio_response()
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Portfolio assessment issues are inconsistent",
         ):
 
-            validate_portfolio_assessment_issues(response)
+            self.portfolio_response()
 
     def test_incomplete_portfolio_issues_accepted(self):
 
@@ -1108,16 +1045,14 @@ class TestFinancialProvenance(unittest.TestCase):
             "EMPTY_PORTFOLIO"
         ]
 
-        response = PortfolioRiskResponse.model_validate(
-            data
-        )
-
         with self.assertRaisesRegex(
-            ValueError,
+            ValidationError,
             "Rejected portfolio contains unexpected assessment issues",
         ):
 
-            validate_portfolio_assessment_issues(response)
+            PortfolioRiskResponse.model_validate(
+                data
+            )
 
     # Deterministic and non-mutating validation.
 
