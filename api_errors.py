@@ -50,11 +50,13 @@ async def response_validation_exception_handler(
         "unknown"
     )
 
-    financial_summary_route = (
-        "/portfolios/{portfolio_id}/summary"
-    )
+    financial_routes = {
+        "/portfolios/{portfolio_id}/summary",
+        "/portfolios/{portfolio_id}/risk",
+        "/properties/{property_id}/risk",
+    }
 
-    if route_path == financial_summary_route:
+    if route_path in financial_routes:
         error_response = FinancialValidationErrorResponse()
 
     else:

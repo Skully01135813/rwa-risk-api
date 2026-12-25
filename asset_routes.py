@@ -1,6 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from database import DATABASE_PATH
+from financial_models import (
+    PropertyRiskResponse,
+    PortfolioRiskResponse,
+)
+
+from property_risk_assessment import assess_property_risk
+from portfolio_risk_assessment import assess_portfolio_risk
 from api_errors import (
     FinancialValidationErrorResponse,
     APIResponseValidationError,
@@ -226,3 +233,71 @@ def read_property_valuations(
         property_id,
         db_path
     )
+
+
+@router.get(
+    "/portfolios/{portfolio_id}/risk",
+    response_model=PortfolioRiskResponse,
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Portfolio not found",
+        },
+        500: {
+            "model": FinancialValidationErrorResponse,
+            "description": "Financial data validation failed",
+        },
+    },
+)
+def read_portfolio_risk(
+    portfolio_id: str,
+    db_path=Depends(get_database_path),
+):
+    """Retrieve the current portfolio financial risk assessment."""
+
+    assessment = assess_portfolio_risk(
+        portfolio_id,
+        db_path,
+    )
+
+    if assessment is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Portfolio not found",
+        )
+
+    return assessment
+
+
+@router.get(
+    "/properties/{property_id}/risk",
+    response_model=PropertyRiskResponse,
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Property not found",
+        },
+        500: {
+            "model": FinancialValidationErrorResponse,
+            "description": "Financial data validation failed",
+        },
+    },
+)
+def read_property_risk(
+    property_id: str,
+    db_path=Depends(get_database_path),
+):
+    """Retrieve the current property financial risk assessment."""
+
+    assessment = assess_property_risk(
+        property_id,
+        db_path,
+    )
+
+    if assessment is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Property not found",
+        )
+
+    return assessment
