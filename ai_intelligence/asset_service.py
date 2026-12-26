@@ -116,8 +116,32 @@ def build_identity_failure(
     )
 
 
-def discover_portfolio(portfolio_reference):
+def require_exact_resolution(resolution):
+    """Require an exact asset match before financial retrieval."""
+
+    if resolution["status"] != RESOLVED:
+        return resolution
+
+    if resolution.get("match_method") in (
+        "EXACT_IDENTIFIER",
+        "EXACT_REFERENCE",
+    ):
+        return resolution
+
+    return {
+        **resolution,
+        "status": "CONFIRMATION_REQUIRED",
+        "asset_id": None,
+        "asset": None,
+        "clarification_required": True,
+    }
+
+
+def discover_portfolio(portfolio_reference, *, executor=None):
     """Retrieve and resolve an approved portfolio catalogue."""
+
+    if executor is None:
+        executor = execute_tool
 
     if not valid_reference(portfolio_reference):
 
@@ -128,7 +152,7 @@ def discover_portfolio(portfolio_reference):
 
         return resolution, None
 
-    result = execute_tool(
+    result = executor(
         "list_portfolios",
         {},
     )
@@ -144,15 +168,29 @@ def discover_portfolio(portfolio_reference):
     return resolution, None
 
 
-def get_portfolio_assessment(portfolio_reference):
+def get_portfolio_assessment(
+    portfolio_reference,
+    *,
+    executor=None,
+    require_exact=False,
+):
     """Resolve a portfolio and retrieve its risk assessment."""
 
+    if executor is None:
+        executor = execute_tool
+
     portfolio_resolution, failure = discover_portfolio(
-        portfolio_reference
+        portfolio_reference,
+        executor=executor,
     )
 
     if failure is not None:
         return build_tool_failure(failure)
+
+    if require_exact:
+        portfolio_resolution = require_exact_resolution(
+            portfolio_resolution
+        )
 
     if portfolio_resolution["status"] != RESOLVED:
         return build_service_result(
@@ -162,7 +200,7 @@ def get_portfolio_assessment(portfolio_reference):
 
     portfolio_id = portfolio_resolution["asset_id"]
 
-    result = execute_tool(
+    result = executor(
         "get_portfolio_risk",
         {"portfolio_id": portfolio_id},
     )
@@ -194,8 +232,14 @@ def get_portfolio_assessment(portfolio_reference):
 def get_property_assessment(
     portfolio_reference,
     property_reference,
+    *,
+    executor=None,
+    require_exact=False,
 ):
     """Resolve a scoped property and retrieve its assessment."""
+
+    if executor is None:
+        executor = execute_tool
 
     if not valid_reference(property_reference):
 
@@ -217,11 +261,17 @@ def get_property_assessment(
         )
 
     portfolio_resolution, failure = discover_portfolio(
-        portfolio_reference
+        portfolio_reference,
+        executor=executor,
     )
 
     if failure is not None:
         return build_tool_failure(failure)
+
+    if require_exact:
+        portfolio_resolution = require_exact_resolution(
+            portfolio_resolution
+        )
 
     if portfolio_resolution["status"] != RESOLVED:
         return build_service_result(
@@ -231,7 +281,7 @@ def get_property_assessment(
 
     portfolio_id = portfolio_resolution["asset_id"]
 
-    catalogue = execute_tool(
+    catalogue = executor(
         "list_properties",
         {"portfolio_id": portfolio_id},
     )
@@ -248,6 +298,11 @@ def get_property_assessment(
         portfolio_id,
     )
 
+    if require_exact:
+        property_resolution = require_exact_resolution(
+            property_resolution
+        )
+
     if property_resolution["status"] != RESOLVED:
         return build_service_result(
             RESOLUTION_FAILED,
@@ -257,7 +312,7 @@ def get_property_assessment(
 
     property_id = property_resolution["asset_id"]
 
-    result = execute_tool(
+    result = executor(
         "get_property_risk",
         {"property_id": property_id},
     )
